@@ -49,9 +49,10 @@ def tokens(text: str) -> set[str]:
     return {w for w in re.findall(r"[a-z0-9]+", text.lower()) if len(w) > 3}
 
 
-def same(a: str, b: str) -> bool:
-    ta, tb = tokens(a), tokens(b)
-    return bool(ta and tb) and len(ta & tb) / len(ta | tb) >= 0.55
+def same(a: str, tb: set[str]) -> bool:
+    ta = tokens(a)
+    shared = len(ta & tb)
+    return shared > 0 and shared / (len(ta) + len(tb) - shared) >= 0.55
 
 
 def render(d: Path, items: list[dict]) -> None:
@@ -86,8 +87,9 @@ def cmd_add(a: argparse.Namespace) -> None:
         die("say what happened and what to do instead, in a full sentence each")
     items = load(d)
     today = dt.date.today().isoformat()
+    incoming = tokens(a.lesson)
     for i in items:
-        if not i.get("retired") and same(i["lesson"], a.lesson):
+        if not i.get("retired") and same(i["lesson"], incoming):
             i["seen"] += 1
             i["dates"].append(today)
             if a.source == "user":
