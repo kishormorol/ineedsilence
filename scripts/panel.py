@@ -341,14 +341,16 @@ def paper_files(src: Path) -> list[Path]:
     if src.is_file():
         return [src]
     out = []
-    for p in sorted(src.rglob("*")):
-        rel = p.relative_to(src)
-        if not p.is_file() or any(part in SKIP_DIRS or (part.startswith(".") and part not in KEEP_DOT) or part.endswith(".silence") for part in rel.parts):
-            continue
-        if p.suffix.lower() in SKIP_EXT or p.stat().st_size > MAX_FILE:
-            continue
-        out.append(p)
-    return out
+    def include(name: str) -> bool:
+        return name not in SKIP_DIRS and (not name.startswith(".") or name in KEEP_DOT) and not name.endswith(".silence")
+
+    for root, dirs, files in os.walk(src):
+        dirs[:] = [d for d in dirs if include(d)]
+        for name in files:
+            p = Path(root) / name
+            if include(name) and p.suffix.lower() not in SKIP_EXT and p.is_file() and p.stat().st_size <= MAX_FILE:
+                out.append(p)
+    return sorted(out)
 
 
 def paper_hash(c: dict) -> str:
