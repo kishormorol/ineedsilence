@@ -400,9 +400,8 @@ def cmd_init(a: argparse.Namespace) -> None:
         if src.is_file() and src.suffix.lower() == ".pdf":
             pdf = src
         elif src.is_dir():
-            mains = [p for p in src.glob("*.tex") if "\\documentclass" in p.read_text(errors="replace")]
-            cands = [m.with_suffix(".pdf") for m in mains if m.with_suffix(".pdf").exists()]
-            pdf = cands[0] if cands else None
+            pdf = next((p.with_suffix(".pdf") for p in src.glob("*.tex")
+                        if p.with_suffix(".pdf").exists() and "\\documentclass" in p.read_text(errors="replace")), None)
     root = Path(a.out).expanduser().resolve() if a.out else (src.parent / (src.name if src.is_dir() else src.stem)).with_suffix(".silence")
     root.mkdir(parents=True, exist_ok=True)
     every = [j["name"] for j in judges_file()["judges"]]
