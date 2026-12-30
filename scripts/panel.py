@@ -360,7 +360,9 @@ def paper_hash(c: dict) -> str:
     h = hashlib.sha256()
     for p in chosen:
         h.update(str(p.relative_to(src) if src.is_dir() else p.name).encode())
-        h.update(p.read_bytes())
+        with p.open("rb") as fh:
+            for block in iter(lambda: fh.read(256 * 1024), b""):
+                h.update(block)
     return h.hexdigest()[:16]
 
 
